@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/panda-logo.png" alt="PANDA — Predicting Angle from Nanoscale Density Analysis" width="640">
+  <img src="https://raw.githubusercontent.com/Ilya-Garanov-WorkingAcc/PANDA_Package/main/assets/panda-logo.png" alt="PANDA — Predicting Angle from Nanoscale Density Analysis" width="640">
 </p>
 
 # PANDA: Contact angles from molecular dynamics
