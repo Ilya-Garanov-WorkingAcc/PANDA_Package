@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (0.x: the API may still change between minor versions).
 
+## [0.1.3] — 2026-12-10
+
+### Added
+
+- Surface areas for the slit `doughnut` and `perforation` account for the wall-layer thickness.
+  Both shapes now participate in capillary-energy comparisons and stability diagrams.
+
+### Fixed
+
+- The PANDA logo in the package description uses a public HTTPS image URL for PyPI.
+
 ## [0.1.2] — 2026-12-09
 
 ### Added

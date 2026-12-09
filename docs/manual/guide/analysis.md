@@ -23,8 +23,8 @@ diagram = stability_diagram(
 )
 ```
 
-For every (L/H, φ) the feasible shape with the smallest capillary energy S_LV − cos θ·S_SL wins. Shapes without
-derived surface areas (doughnut and perforation of the slit) do not take part. δ and φ must lie within the
+For every (L/H, φ) the feasible shape with the smallest capillary energy S_LV − cos θ·S_SL wins. All six slit
+shapes, including doughnut and perforation, have surface areas that account for δ. δ and φ must lie within the
 parameter bounds; at an angle whose regime has no formulas (θ < 90° for the slit) the diagram is undefined and
 an error is raised instead of a pore full of «layer».
 

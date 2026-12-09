@@ -1,6 +1,6 @@
-"""Slit with an L × kL base against independent formulas of Shistko et al., Mol. Simul. (2025) at θ = 180°, δ = 0.
+"""Slit with an L × kL base against Shistko et al., Mol. Simul. (2025), and numerical area integrals.
 
-The formulas of the paper (equations (6)–(27)) are rewritten here from scratch, directly. The φ limits of the
+The formulas of the paper (equations (6)–(27), θ = 180°, δ = 0) are rewritten here from scratch. The φ limits of the
 perforation in the paper text are ambiguous (equation (23)), so they are derived here by integrating the hole
 volume: at d = 1 the hole closes (φ_max), at d = kl it touches its own image (φ_min).
 """
@@ -9,6 +9,7 @@ import math
 
 import numpy as np
 import pytest
+from scipy.integrate import quad
 
 from panda_md import SlitPore
 
@@ -112,6 +113,38 @@ def test_perforation_matches_rectcell(aspect_ratio: float, length_ratio: float) 
     np.testing.assert_allclose(
         perforation.profile(COORDINATE, theta=FULL_NON_WETTING, phi=phi), expected, atol=TOLERANCE
     )
+
+
+@pytest.mark.parametrize(("shape_name", "radial_sign"), [("doughnut", 1.0), ("perforation", -1.0)])
+@pytest.mark.parametrize(
+    ("theta", "delta", "aspect_ratio"), [(180.0, 0.0, 1.0), (180.0, 0.07, 0.6), (137.0, 0.06, 0.6), (90.5, 0.1, 0.6)]
+)
+def test_slit_meniscus_areas_match_surface_integral(
+    shape_name: str, radial_sign: float, theta: float, delta: float, aspect_ratio: float
+) -> None:
+    model = pore(aspect_ratio, 4.0).interface(shape_name)
+    base_area = 16.0 * aspect_ratio
+    half_width = 0.5 - delta
+    arc_radius = -half_width / math.cos(math.radians(theta))
+    half_angle = math.asin(half_width / arc_radius)
+    wall_radius = 0.64
+
+    def radial_distance(angle: float) -> float:
+        return wall_radius + radial_sign * arc_radius * (math.cos(angle) - math.cos(half_angle))
+
+    # Construct φ from the disk or hole volume so that the wall radius is independent of the model.
+    volume = quad(
+        lambda angle: math.pi * radial_distance(angle) ** 2 * arc_radius * math.cos(angle), -half_angle, half_angle
+    )[0]
+    area = quad(lambda angle: 2.0 * math.pi * radial_distance(angle) * arc_radius, -half_angle, half_angle)[0]
+    contact_area = 2.0 * math.pi * wall_radius**2
+    phi = volume / base_area
+    if shape_name == "perforation":
+        phi = 2.0 * half_width - phi
+        contact_area = 2.0 * base_area - contact_area
+    terms = model.surface_terms(theta=theta, delta=delta, phi=phi)
+    assert terms.liquid_liquid_area == pytest.approx(area, rel=1e-9)
+    assert terms.liquid_solid_area == pytest.approx(contact_area, rel=1e-9)
 
 
 @pytest.mark.parametrize("aspect_ratio", ASPECT_RATIOS)

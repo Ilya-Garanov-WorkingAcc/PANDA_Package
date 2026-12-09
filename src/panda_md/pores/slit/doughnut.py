@@ -13,6 +13,7 @@ import numpy as np
 from panda_md.core.centering import SymmetryAxis
 from panda_md.core.enums import AxisLocator, AxisOrientation, ParameterName, Regime
 from panda_md.core.parameters import CONTACT_ANGLE, VOLUME_FRACTION, WALL_LAYER_THICKNESS, Parameter, ParameterValues
+from panda_md.core.shape import SurfaceTerms
 from panda_md.core.types import FloatArray
 from panda_md.pores.slit.axisymmetric import AxisymmetricSlitShape
 from panda_md.pores.slit.pore import SlitGeometry, SlitPore
@@ -79,6 +80,14 @@ class SlitDoughnut(AxisymmetricSlitShape):
 
     def square_center_of_mass(self, square: SlitGeometry, values: ParameterValues) -> float:
         return 0.0  # the doughnut is symmetric about the middle of the slit
+
+    def surface_terms(self, geometry: SlitGeometry, values: ParameterValues) -> SurfaceTerms:
+        """Surface of revolution and two circular contact patches at the accessible walls."""
+        diameter = self.contact_spot_diameter(geometry.equivalent_square(), self.square_values(geometry, values))
+        return SurfaceTerms(
+            liquid_liquid_area=self._meniscus_area(diameter, values, bulges_outward=True),
+            liquid_solid_area=math.pi * diameter**2 / 2.0,
+        )
 
     def square_profile(self, coordinate: FloatArray, square: SlitGeometry, values: ParameterValues) -> FloatArray:
         """ρ/ρ_bulk = π y² / l², y = (d + √((1−2δ)²/cos²θ − 4z²) + (1−2δ) tan θ) / 2 — equation (9) with δ."""
