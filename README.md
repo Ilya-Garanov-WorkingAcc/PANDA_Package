@@ -1,27 +1,59 @@
-# PANDA
+<p align="center">
+  <img src="assets/panda-logo.png" alt="PANDA — Predicting Angle from Nanoscale Density Analysis" width="640">
+</p>
+
+# PANDA: Contact angles from molecular dynamics
+
+[![Documentation](https://img.shields.io/badge/docs-online-0072B2?style=flat-square&logo=readthedocs&logoColor=white)](https://vandyshge.github.io/PANDA_Package/)
+[![CI](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/panda-md?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/panda-md/)
+[![Method paper](https://img.shields.io/badge/DOI-10.1016%2Fj.colsurfa.2024.135994-A63D40?style=flat-square)](https://doi.org/10.1016/j.colsurfa.2024.135994)
 
 **P**redicting **A**ngle from **N**anoscale **D**ensity **A**nalysis — a Python library that determines the
 contact angle and the interface shape of liquids confined in pores from one-dimensional density profiles
 of molecular simulations.
 
-> **Status: alpha (0.1.1).** Slit pore (six shapes, rectangular base L × kL), triangular pore (14 shapes),
-> square pore (17 shapes) and cylindrical pore (capsule); fitting, the data path from MD trajectories (MDAnalysis,
-> extra `md`), analysis over time blocks, stability diagrams, figures (extra `plot`) and the command line `panda`.
-> Limitations: no formulas for the wetting regime θ < 90° of the slit and cylinder shapes; see [CHANGELOG.md](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/CHANGELOG.md).
+PANDA supports slit, triangular, square and cylindrical pores. It combines profile fitting, time-block
+analysis, morphology comparison and stability diagrams, with a Python API and the `panda` command line.
 
-A walk-through of the whole analysis of a real trajectory: `examples/demo.ipynb`; a full test run: `examples/test_panda.ipynb`. Documentation: `make docs` builds it from `docs/manual/` (mkdocs); examples: [examples/](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/examples/).
+[Documentation](https://vandyshge.github.io/PANDA_Package/) ·
+[Quick start](https://vandyshge.github.io/PANDA_Package/quickstart.html) ·
+[Examples](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/tree/main/examples) ·
+[Method paper](https://doi.org/10.1016/j.colsurfa.2024.135994) ·
+[Changelog](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/CHANGELOG.md)
+
+## Installation
+
+Requires Python 3.10 or later.
+
+```bash
+pip install panda-md
+```
+
+For reading MD trajectories and producing figures, install the optional dependencies:
+
+```bash
+pip install "panda-md[md,plot]"
+```
+
+## Quick start
+
+Fit a synthetic density profile to recover its contact angle:
 
 ```python
 import panda_md as panda
-from panda_md.synthetic.profiles import synthetic_profile
+
 pore = panda.SlitPore(width_nm=8.0, length_nm=16.0)
 roll = pore.interface("roll")
-profile = synthetic_profile(roll, {"theta": 120.0, "delta": 0.03, "phi": 0.4}, density_bulk_per_nm3=30.0)
+profile = panda.synthetic_profile(roll, {"theta": 120.0, "delta": 0.03, "phi": 0.4}, density_bulk_per_nm3=30.0)
 result = roll.fit(profile, optimize=["theta", "delta"], density_bulk_per_nm3=30.0)
 print(result)
 ```
 
-From an MD trajectory (`pip install 'panda-md[md]'`):
+For a real-trajectory walkthrough, open [demo.ipynb](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/examples/demo.ipynb).
+The [test notebook](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/examples/test_panda.ipynb) exercises the full analysis workflow.
+
+### From an MD trajectory
 
 ```python
 import panda_md as panda
@@ -36,10 +68,10 @@ water_map = panda.density_map(traj, pore, "resname WATER and name OW", shape="ro
 ```
 
 Any format MDAnalysis reads works: GROMACS (`.tpr`/`.gro` + `.xtc`/`.trr`), LAMMPS (`.data` + `.lammpstrj`) and
-others; see `docs/manual/guide/trajectories.md`.
+others; see the [trajectory guide](https://vandyshge.github.io/PANDA_Package/trajectories.html).
 
 Plots (`pip install 'panda-md[plot]'`): `from panda_md.plotting import plot_fit, plot_density_map` — and the
-accuracy of the method on synthetic data is in `validation/REPORT.md`.
+accuracy of the method on synthetic data is in the [validation report](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/validation/REPORT.md).
 
 ## Command line
 
@@ -89,9 +121,9 @@ output = "result.json"
 ## Method
 
 Two immiscible liquids in a pore form one of a few interface shapes (droplet, doughnut, worm, roll,
-perforation, layer). For each shape the density profile across the pore is known analytically as a
+perforation, layer). For each shape the density profile across the pore is described as a
 function of the contact angle θ, the wetting-layer thickness δ and the volume fraction φ. PANDA fits this
-analytical profile to the profile measured in a simulation, so the position of the interface never has to
+model profile to the profile measured in a simulation, so the position of the interface never has to
 be located explicitly.
 
 References:
@@ -102,16 +134,11 @@ References:
   contact angle determination by molecular simulations*, Colloids Surf. A 725 (2025) 137586.
   https://doi.org/10.1016/j.colsurfa.2025.137586
 
-## Installation
+## Supported models and scope
 
-```bash
-pip install panda-md
-```
-
-```python
-import panda_md
-print(panda_md.__version__)
-```
+The package is alpha software. Supported geometries and their shape-specific profiles, surface areas and
+existence conditions are described in the [documentation](https://vandyshge.github.io/PANDA_Package/).
+Formulas for the wetting regime θ < 90° are not derived for the slit and cylinder shapes.
 
 ## Development
 
