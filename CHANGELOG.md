@@ -3,9 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (0.x: the API may still change between minor versions).
 
-## [Unreleased]
+## [0.1.2] — 2026-12-09
 
 ### Added
+
+- Phase-field density profiles from JPhaseField snapshots through the public
+  `phase_field_profile` API, the `panda profile` command and TOML-configured fitting,
+  with time selection, block averaging and bulk-density normalization.
 
 - Square `filament_w2c0` from the final polygon model: a filament touching two adjacent walls with their
   common corner dry, including density profile, existence conditions and surface areas.
@@ -17,6 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - The full-triangle capsule includes the limiting state where the menisci meet at a vertex.
 - Regression checks cover the final triangle model's short capsule, one-empty-corner filament and
   corner droplet, using volume integrals and independent geometric surface estimates.
+
+### Changed
+
+- The README includes the project logo, documentation, PyPI, CI and method-paper badges,
+  and a reorganized installation and quick-start section.
 
 ## [0.1.1] — 2026-11-23
 

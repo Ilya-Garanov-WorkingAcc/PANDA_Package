@@ -16,8 +16,8 @@ keywords:
   - wetting
   - nanopores
   - density profile
-version: 0.1.1
-date-released: "2026-11-23"
+version: 0.1.2
+date-released: "2026-12-09"
 preferred-citation:
   type: article
   title: "PANDA: Predicting angle from nanoscale density analysis"
