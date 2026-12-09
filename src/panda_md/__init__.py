@@ -45,6 +45,7 @@ from panda_md.synthetic.profiles import synthetic_profile
 from panda_md.trajectory.arrays import ArrayTrajectory
 from panda_md.trajectory.density import density_profile
 from panda_md.trajectory.maps import DensityMap, density_map
+from panda_md.trajectory.phase_field import phase_field_profile
 from panda_md.trajectory.reader import load_trajectory
 
 __version__ = library_version()
@@ -96,6 +97,7 @@ __all__ = [
     "density_profile",
     "fit_blocks",
     "load_trajectory",
+    "phase_field_profile",
     "stability_diagram",
     "statistical_inefficiency",
     "synthetic_profile",

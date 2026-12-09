@@ -40,6 +40,7 @@ from panda_md.cli.pipeline import (
     load_profile,
     require_file,
     run_fit,
+    save_profiles,
 )
 from panda_md.core.enums import (
     LossFunction,
@@ -55,11 +56,13 @@ from panda_md.core.pore import Pore
 from panda_md.core.spec import FitSpec
 from panda_md.core.version import library_version
 from panda_md.pores.registry import pore_class, pore_types
+from panda_md.pores.slit import SlitPore
 from panda_md.trajectory.density import DEFAULT_BIN_COUNT
+from panda_md.trajectory.phase_field import phase_field_profile
 
 app = typer.Typer(
     name="panda",
-    help="PANDA: contact angle and interface shape of a liquid in a pore from an MD density profile.",
+    help="PANDA: contact angle and interface shape of a liquid in a pore from a density profile.",
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_enable=False,
@@ -252,6 +255,27 @@ def run(config: Annotated[Path, typer.Argument(help="settings file .toml: [pore]
     if source.input is not None:
         pore = require_dimensions(pore_type, pore_values, CONFIG_HINT)
         density, profiles = load_profile(require_file(source.input))
+    elif source.phase_field:
+        if pore_type is not SlitPore or pore_values:
+            raise CommandLineError("phase_field needs a slit pore; set only type = 'slit' in [pore]")
+        if fit_settings is not None and fit_settings.density_bulk_per_nm3 not in (None, 1.0):
+            raise CommandLineError("phase_field sets the fit bulk density to 1; set bulk_density_kg_m3 in [profile]")
+        check_profiles_output(source.output)
+        check_outputs(source.pore_output)
+        assert source.bulk_density_kg_m3 is not None  # checked in ProfileConfig
+        pore, profiles = phase_field_profile(
+            source.field_paths(),
+            bulk_density_kg_m3=source.bulk_density_kg_m3,
+            start=source.start,
+            stop=source.stop,
+            block=source.block,
+            stride=source.stride,
+            orientation=source.orientation,
+        )
+        save_profiles(pore, profiles, output=source.output, pore_output=source.pore_output, echo=_echo)
+        density = profiles.mean()
+        if fit_settings is not None:
+            fit_settings = fit_settings.model_copy(update={"density_bulk_per_nm3": 1.0})
     else:
         assert source.topology is not None and source.select is not None  # checked in ProfileConfig
         check_profiles_output(source.output)

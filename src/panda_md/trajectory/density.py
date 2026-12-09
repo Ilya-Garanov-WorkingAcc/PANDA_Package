@@ -3,13 +3,12 @@
 Reading is streamed: only the current frame and the block sums are kept in memory.
 """
 
-import math
 import warnings
 from collections.abc import Sequence
 
 import numpy as np
 
-from panda_md.core.enums import Frame, Orientation, ParticleGrouping, ProfileCentering
+from panda_md.core.enums import Orientation, ParticleGrouping, ProfileCentering
 from panda_md.core.errors import InvalidTrajectoryError, PandaWarning
 from panda_md.core.pbc import circular_mean, molecule_centers, wrap_centered
 from panda_md.core.pore import Pore
@@ -17,31 +16,13 @@ from panda_md.core.profile import ProfileSet
 from panda_md.core.timing import TimeValue, to_picoseconds
 from panda_md.core.trajectory import Trajectory, TrajectoryFrame, check_box
 from panda_md.core.types import FloatArray, IndexArray
+from panda_md.trajectory._profile_blocks import ProfileBlock, assemble_profiles, assign_blocks
 
 DEFAULT_BIN_COUNT = 200
 WALL_GAP_TOLERANCE = 0.02  # the gap between the walls in a frame differs from the pore H by more than 2 % — warning
 BOX_AREA_TOLERANCE = 0.01  # the box base area differs from the pore base by more than 1 % — warning
 OUTSIDE_FRACTION_WARNING = 0.01  # more than 1 % of the selected particles outside the pore — warning
 BOX_CHANGE_TOLERANCE = 0.01  # in the liquid frame the bins follow the first frame box; a change over 1 % — warning
-
-
-class _BlockAccumulator:
-    """Sums over the frames of the current block."""
-
-    def __init__(self, bin_count: int) -> None:
-        self.density_sum: FloatArray = np.zeros(bin_count)
-        self.particle_sum: float = 0.0
-        self.frame_count: int = 0
-        self.start_ps: float = math.nan
-        self.stop_ps: float = math.nan
-
-    def add(self, density: FloatArray, particles: int, time_ps: float) -> None:
-        if self.frame_count == 0:
-            self.start_ps = time_ps
-        self.density_sum += density
-        self.particle_sum += particles
-        self.frame_count += 1
-        self.stop_ps = time_ps
 
 
 def density_profile(
@@ -87,12 +68,12 @@ def density_profile(
     frame_indices = trajectory.frame_indices(start=start, stop=stop, stride=stride)
     times = trajectory.times_ps()[frame_indices]
     block_ps = None if block is None else to_picoseconds(block)
-    block_of_frame, block_count = _assign_blocks(times, block_ps)
+    block_of_frame, block_count = assign_blocks(times, block_ps)
 
     axis = pore.normal_axis.column
     edges: FloatArray | None = None
     first_period = 0.0
-    blocks: list[_BlockAccumulator] = []
+    blocks: list[ProfileBlock] = []
     warned: set[str] = set()
     for frame, block_index in zip(
         trajectory.frames(groups, start=start, stop=stop, stride=stride), block_of_frame, strict=True
@@ -107,7 +88,7 @@ def density_profile(
         if edges is None:
             first_period = period
             edges = profile_bin_edges(pore, centering, period, bins, bin_width_nm)
-            blocks = [_BlockAccumulator(edges.size - 1) for _ in range(block_count)]
+            blocks = [ProfileBlock(edges.size - 1) for _ in range(block_count)]
         counts, _ = np.histogram(coordinate, bins=edges)
         if centering is ProfileCentering.LIQUID:
             check_box_change(frame.index, period, first_period, int(counts.sum()) < coordinate.size, warned)
@@ -128,32 +109,13 @@ def density_profile(
         blocks[block_index].add(density, inside, frame.time_ps)
 
     assert edges is not None  # frame_indices is not empty
-    empty = sum(1 for accumulator in blocks if accumulator.frame_count == 0)
-    if empty:
-        warnings.warn(
-            f"{empty} block(s) without frames (a time gap in the trajectory); skipped", PandaWarning, stacklevel=2
-        )
-        blocks = [accumulator for accumulator in blocks if accumulator.frame_count > 0]
-    densities = np.array([accumulator.density_sum / accumulator.frame_count for accumulator in blocks])
-    frame_reference = Frame.PORE if centering is ProfileCentering.PORE else Frame.LIQUID
-    flipped = False
-    if orientation is Orientation.AUTO and frame_reference is Frame.PORE and math.isclose(edges[0], -edges[-1]):
-        centers = 0.5 * (edges[:-1] + edges[1:])
-        if float(np.sum(centers * densities.mean(axis=0))) > 0.0:
-            densities = densities[:, ::-1]
-            flipped = True
-    return ProfileSet(
-        bin_edges_nm=edges,
-        block_densities_per_nm3=densities,
-        block_start_ps=np.array([accumulator.start_ps for accumulator in blocks]),
-        block_stop_ps=np.array([accumulator.stop_ps for accumulator in blocks]),
-        block_frame_counts=tuple(accumulator.frame_count for accumulator in blocks),
-        block_particle_counts=np.array([accumulator.particle_sum / accumulator.frame_count for accumulator in blocks]),
-        frame=frame_reference,
+    return assemble_profiles(
+        blocks,
+        edges,
         centering=centering,
+        orientation=orientation,
         selection=select if isinstance(select, str) else f"{len(liquid)} indices",
         pore_volume_nm3=pore.volume_nm3(),
-        flipped=flipped,
     )
 
 
@@ -172,35 +134,6 @@ def resolve_centering(
         stacklevel=3,
     )
     return ProfileCentering.LIQUID
-
-
-def _assign_blocks(times: FloatArray, block_ps: float | None) -> tuple[list[int], int]:
-    """Block number of each frame (−1 for a frame of the incomplete last block) and the number of complete blocks."""
-    if block_ps is None:
-        return [0] * times.size, 1
-    if block_ps <= 0.0:
-        raise ValueError(f"block length must be positive: {block_ps} ps")
-    if times.size == 1:
-        warnings.warn(
-            f"a single frame: nothing to check the block length {block_ps:g} ps against; the profile has one block",
-            PandaWarning,
-            stacklevel=3,
-        )
-        return [0], 1
-    spacing = float(np.median(np.diff(times)))
-    elapsed = times - times[0]
-    block_count = math.floor((elapsed[-1] + spacing) / block_ps + 1e-9)
-    if block_count == 0:
-        raise InvalidTrajectoryError(
-            f"interval {elapsed[-1] + spacing:g} ps is shorter than one block of {block_ps:g} ps; reduce block"
-        )
-    assignment = [math.floor(value / block_ps + 1e-9) for value in elapsed]
-    dropped = sum(1 for index in assignment if index >= block_count)
-    if dropped > 1:  # a single frame exactly on the boundary starts the next block, it is not an incomplete block
-        warnings.warn(
-            f"{dropped} last frame(s) do not make a complete block and are ignored", PandaWarning, stacklevel=3
-        )
-    return [index if index < block_count else -1 for index in assignment], block_count
 
 
 def particle_positions(

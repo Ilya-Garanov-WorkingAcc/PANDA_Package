@@ -184,6 +184,18 @@ def build_profiles(
         orientation=orientation,
         per=per,
     )
+    save_profiles(pore, profiles, output=output, pore_output=pore_output, echo=echo)
+    return pore, profiles
+
+
+def save_profiles(
+    pore: Pore,
+    profiles: ProfileSet,
+    *,
+    output: Path | None,
+    pore_output: Path | None,
+    echo: Echo,
+) -> None:
     frames = sum(profiles.block_frame_counts)
     echo(f"profiles: {profiles.block_count} block(s), {frames} frames, {profiles.coordinate_nm.size} bins")
     if output is not None:
@@ -192,7 +204,6 @@ def build_profiles(
     if pore_output is not None:
         pore_output.write_text(pore_json(pore) + "\n", encoding="utf-8")
         echo(f"pore → {pore_output}")
-    return pore, profiles
 
 
 def run_fit(

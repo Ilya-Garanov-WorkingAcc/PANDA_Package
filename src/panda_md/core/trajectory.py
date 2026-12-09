@@ -59,27 +59,41 @@ class Trajectory(ABC):
         return self._read(indices, groups)
 
     def frame_indices(self, *, start: TimeValue = 0.0, stop: TimeValue | None = None, stride: int = 1) -> list[int]:
-        if stride < 1:
-            raise ValueError(f"frame stride must be ≥ 1: stride = {stride}")
-        times = self.times_ps()
-        if np.any(np.diff(times) <= 0.0):
-            raise InvalidTrajectoryError(
-                "frame times do not increase — concatenated trajectories overlap; remove the overlap "
-                "(for example, gmx trjcat -settime)"
-            )
-        lower = to_picoseconds(start)
-        upper = float(times[-1]) if stop is None else to_picoseconds(stop)
-        inside = np.flatnonzero((times >= lower - TIME_TOLERANCE_PS) & (times <= upper + TIME_TOLERANCE_PS))
-        if inside.size == 0:
-            raise InvalidTrajectoryError(
-                f"no frames in the interval [{lower:g}, {upper:g}] ps; "
-                f"the trajectory spans [{times[0]:g}, {times[-1]:g}] ps"
-            )
-        return [int(index) for index in inside[::stride]]
+        return frame_indices(
+            self.times_ps(),
+            start=start,
+            stop=stop,
+            stride=stride,
+            overlap_hint="concatenated trajectories overlap; remove the overlap (for example, gmx trjcat -settime)",
+        )
 
     def frame_at(self, time: TimeValue, groups: Sequence[IndexArray]) -> TrajectoryFrame:
         """First frame with t ≥ time."""
         return next(self._read(self.frame_indices(start=time)[:1], groups))
+
+
+def frame_indices(
+    times: FloatArray,
+    *,
+    start: TimeValue,
+    stop: TimeValue | None,
+    stride: int,
+    overlap_hint: str,
+) -> list[int]:
+    """Indices in an inclusive time window, followed by stride selection."""
+    if stride < 1:
+        raise ValueError(f"frame stride must be ≥ 1: stride = {stride}")
+    if np.any(np.diff(times) <= 0.0):
+        raise InvalidTrajectoryError(f"frame times do not increase - {overlap_hint}")
+    lower = to_picoseconds(start)
+    upper = float(times[-1]) if stop is None else to_picoseconds(stop)
+    inside = np.flatnonzero((times >= lower - TIME_TOLERANCE_PS) & (times <= upper + TIME_TOLERANCE_PS))
+    if inside.size == 0:
+        raise InvalidTrajectoryError(
+            f"no frames in the interval [{lower:g}, {upper:g}] ps; "
+            f"the trajectory spans [{times[0]:g}, {times[-1]:g}] ps"
+        )
+    return [int(index) for index in inside[::stride]]
 
 
 def check_box(box_nm: FloatArray) -> None:

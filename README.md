@@ -70,6 +70,38 @@ water_map = panda.density_map(traj, pore, "resname WATER and name OW", shape="ro
 Any format MDAnalysis reads works: GROMACS (`.tpr`/`.gro` + `.xtc`/`.trr`), LAMMPS (`.data` + `.lammpstrj`) and
 others; see the [trajectory guide](https://vandyshge.github.io/PANDA_Package/trajectories.html).
 
+### From a phase-field snapshot
+
+`panda run phase-field.toml` reads a JPhaseField slit-pore density file and its sibling `case.toml`.
+The raw field is little-endian float32 in kg/m³, with x varying fastest. PANDA reads `shape_xyz`, `h_um`
+and `time_ms` from the sidecar, averages each xy plane, and divides by the supplied pure-phase density.
+Set the bulk density for your simulation and choose the fitted morphology.
+
+```toml
+[pore]
+type = "slit"
+
+[profile]
+phase_field = "case/rho2.raw"
+bulk_density_kg_m3 = 800.0
+output = "profiles.npz"
+pore_output = "pore.json"
+
+[fit]
+shape = "roll"
+optimize = ["theta"]
+fixed = { delta = 0.0 }
+blocks = true
+output = "result.json"
+```
+
+For a series from the same simulation and grid, list the raw files in increasing time order in `phase_field`
+and set `block` as for MD. Times and block lengths can be given in ps or with units such as `"75 us"`.
+One snapshot gives one block. The standard error over blocks requires enough independent blocks from a stationary
+portion of the run. `panda_md.phase_field_profile(..., bulk_density_kg_m3=800.0)` returns the slit and its
+`ProfileSet` for the Python workflow. For an API fit or a later `panda fit` on the saved profile, use an equivalent
+bulk density of `1.0` (`density_bulk_per_nm3=1.0` or `--rho-bulk 1`).
+
 Plots (`pip install 'panda-md[plot]'`): `from panda_md.plotting import plot_fit, plot_density_map` — and the
 accuracy of the method on synthetic data is in the [validation report](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/validation/REPORT.md).
 
