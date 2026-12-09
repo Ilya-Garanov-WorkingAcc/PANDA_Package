@@ -6,7 +6,7 @@
 
 [![Documentation](https://img.shields.io/badge/docs-online-0072B2?style=flat-square&logo=readthedocs&logoColor=white)](https://vandyshge.github.io/PANDA_Package/)
 [![CI](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/actions/workflows/ci.yml)
-[![PyPI version](https://img.shields.io/pypi/v/panda-md?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/panda-md/)
+[![PyPI version](https://img.shields.io/pypi/v/panda-md?style=flat-square&logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/panda-md/)
 [![Method paper](https://img.shields.io/badge/DOI-10.1016%2Fj.colsurfa.2024.135994-A63D40?style=flat-square)](https://doi.org/10.1016/j.colsurfa.2024.135994)
 
 **P**redicting **A**ngle from **N**anoscale **D**ensity **A**nalysis — a Python library that determines the
