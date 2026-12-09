@@ -8,6 +8,7 @@ rescaling is the identity. Checked against the formulas of Shistko et al. (2025)
 (tests/unit/test_slit_rectangular_cell.py).
 """
 
+import math
 from abc import abstractmethod
 
 from panda_md.core.enums import ParameterName
@@ -31,6 +32,16 @@ class AxisymmetricSlitShape(SlitShape):
 
     def square_center_of_mass(self, square: SlitGeometry, values: ParameterValues) -> float:
         return InterfaceShape.center_of_mass(self, square, values)
+
+    def _meniscus_area(self, wall_diameter: float, values: ParameterValues, *, bulges_outward: bool) -> float:
+        """Integrate 2π times the local radius along the circular arc between the accessible walls."""
+        half_angle = values[ParameterName.CONTACT_ANGLE] - math.pi / 2.0
+        sin_angle = math.sin(half_angle)
+        arc_radius = self.accessible_width(values) / (2.0 * sin_angle)
+        # At arc angle t from the midplane, the radial change from the wall is ±R(cos(t) − cos(half_angle)).
+        correction = arc_radius * (sin_angle - half_angle * math.cos(half_angle))
+        signed_correction = correction if bulges_outward else -correction
+        return 4.0 * math.pi * arc_radius * (0.5 * wall_diameter * half_angle + signed_correction)
 
     def equivalent_volume_fraction(self, geometry: SlitGeometry, values: ParameterValues) -> float:
         """φ in the equivalent square cell: the liquid volume is preserved, the base area k l² → (k l)²."""

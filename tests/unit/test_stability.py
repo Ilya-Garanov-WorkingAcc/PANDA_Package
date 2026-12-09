@@ -54,14 +54,13 @@ def test_shapes_can_be_restricted_and_unknown_names_fail() -> None:
         )
 
 
-def test_shapes_without_surface_terms_are_left_out() -> None:
+def test_doughnut_and_perforation_can_win_slit_stability_diagram() -> None:
     slit = SlitPore(width_nm=8.0, length_nm=16.0)
     diagram = stability_diagram(
-        slit, contact_angle_deg=120.0, wall_layer=0.0, volume_fractions=(0.2,), length_ratios=(2.0,)
+        slit, contact_angle_deg=120.0, wall_layer=0.05, volume_fractions=(0.2, 0.75), length_ratios=(2.0,)
     )
-    assert "doughnut" not in diagram.shape_names
-    assert "perforation" not in diagram.shape_names
-    assert "roll" in diagram.shape_names
+    assert set(diagram.shape_names) == {"droplet", "doughnut", "worm", "roll", "perforation", "layer"}
+    assert diagram.stable_shapes == (("doughnut", "perforation"),)
 
 
 def test_points_where_no_shape_exists_are_empty() -> None:

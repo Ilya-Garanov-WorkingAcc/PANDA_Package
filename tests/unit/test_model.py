@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from pydantic import ValidationError
 
-from panda_md.core.errors import MissingParameterValueError, NotDerivedError, UnknownParameterError
+from panda_md.core.errors import MissingParameterValueError, UnknownParameterError
 from panda_md.pores.slit import SlitPore
 from panda_md.pores.square import SquarePore
 from panda_md.pores.triangle import TrianglePore
@@ -59,9 +59,12 @@ def test_feasibility_follows_volume_fraction_limits() -> None:
     assert not roll.is_feasible(theta=120.0, delta=0.03, phi=upper + 0.01)
 
 
-def test_surface_terms_not_derived_for_slit_doughnut() -> None:
-    with pytest.raises(NotDerivedError):
-        SLIT.interface("doughnut").surface_terms(theta=120.0, phi=0.1)
+@pytest.mark.parametrize(("shape_name", "phi"), [("doughnut", 0.2), ("perforation", 0.75)])
+def test_slit_meniscus_energy_uses_both_surface_terms(shape_name: str, phi: float) -> None:
+    model = SLIT.interface(shape_name)
+    values = {"theta": 120.0, "delta": 0.05, "phi": phi}
+    terms = model.surface_terms(**values)
+    assert model.capillary_energy(**values) == pytest.approx(terms.liquid_liquid_area + 0.5 * terms.liquid_solid_area)
 
 
 def test_each_pore_exposes_its_shapes() -> None:
