@@ -1,4 +1,4 @@
-"""Settings file of `panda run`: pore, profile (from a trajectory or ready-made), fit. Paths are relative to it."""
+"""Settings file of `panda run`: pore, profile source, fit. Paths are relative to it."""
 
 import sys
 from pathlib import Path
@@ -20,9 +20,11 @@ else:  # pragma: no cover — Python 3.10
 
 
 class ProfileConfig(PandaModel):
-    """Section [profile]: either a ready-made profile (input) or a trajectory (topology, trajectory, select)."""
+    """Section [profile]: a ready-made profile, MD trajectory, or phase-field snapshots."""
 
     input: Path | None = None  # .npz/.csv of a profile or of a set of block profiles
+    phase_field: Path | tuple[Path, ...] = ()
+    bulk_density_kg_m3: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)
     topology: Path | None = None
     trajectory: tuple[Path, ...] = ()
     select: str | None = None  # selection of the liquid atoms (MDAnalysis syntax)
@@ -44,15 +46,29 @@ class ProfileConfig(PandaModel):
     @model_validator(mode="after")
     def _one_source(self) -> "ProfileConfig":
         from_trajectory = self.topology is not None or bool(self.trajectory) or self.select is not None
-        if self.input is not None and from_trajectory:
-            raise ValueError(
-                "input and topology/trajectory/select are mutually exclusive; the profile is either ready or built"
-            )
-        if self.input is None and (self.topology is None or not self.trajectory or self.select is None):
-            raise ValueError("no profile source; set input (a ready-made profile) or topology, trajectory and select")
+        if sum((self.input is not None, from_trajectory, bool(self.phase_field))) > 1:
+            raise ValueError("input, phase_field and topology/trajectory/select are mutually exclusive")
+        if self.phase_field:
+            if self.bulk_density_kg_m3 is None:
+                raise ValueError("phase_field needs bulk_density_kg_m3")
+            if (
+                self.centering is ProfileCentering.LIQUID
+                or self.pore_center_nm is not None
+                or self.bins is not None
+                or self.bin_width_nm is not None
+                or self.per is not ParticleGrouping.ATOM
+            ):
+                raise ValueError("phase_field uses the pore centre and grid bins from case.toml")
+        elif self.bulk_density_kg_m3 is not None:
+            raise ValueError("bulk_density_kg_m3 is only used with phase_field")
+        elif self.input is None and (self.topology is None or not self.trajectory or self.select is None):
+            raise ValueError("no profile source; set input, phase_field, or topology, trajectory and select")
         if self.bins is not None and self.bin_width_nm is not None:
             raise ValueError("bins and bin_width_nm are mutually exclusive; set only one")
         return self
+
+    def field_paths(self) -> tuple[Path, ...]:
+        return (self.phase_field,) if isinstance(self.phase_field, Path) else self.phase_field
 
 
 class FitConfig(FitSpec):
@@ -84,6 +100,7 @@ class RunConfig(PandaModel):
         profile = self.profile.model_copy(
             update={
                 "input": resolve_optional(self.profile.input),
+                "phase_field": tuple(resolve(path) for path in self.profile.field_paths()),
                 "topology": resolve_optional(self.profile.topology),
                 "trajectory": tuple(resolve(path) for path in self.profile.trajectory),
                 "output": resolve_optional(self.profile.output),

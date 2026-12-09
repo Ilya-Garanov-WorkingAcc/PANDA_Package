@@ -237,7 +237,7 @@ class TriangleFilamentTwoWallsOneCorner(TriangleFilament):
             return False
         if self.area_factor(supplementary) <= 0.0:
             return False
-        if not 0.0 < values[ParameterName.VOLUME_FRACTION] < 1.0:
+        if not 0.0 < values[ParameterName.VOLUME_FRACTION] < side**2:
             return False
         radius = self.arc_radius(values)
         fits_wall = self.contact_length(values) <= side

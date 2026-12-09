@@ -3,6 +3,21 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/) (0.x: the API may still change between minor versions).
 
+## [Unreleased]
+
+### Added
+
+- Square `filament_w2c0` from the final polygon model: a filament touching two adjacent walls with their
+  common corner dry, including density profile, existence conditions and surface areas.
+
+### Fixed
+
+- Triangular corner-droplet feasibility checks both the third-wall clearance and the wall contact
+  length, and includes the limiting contact with the third wall.
+- The full-triangle capsule includes the limiting state where the menisci meet at a vertex.
+- Regression checks cover the final triangle model's short capsule, one-empty-corner filament and
+  corner droplet, using volume integrals and independent geometric surface estimates.
+
 ## [0.1.1] — 2026-11-23
 
 ### Fixed

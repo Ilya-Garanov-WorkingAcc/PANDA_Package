@@ -135,7 +135,7 @@ class TriangleCapsuleThreeCorners(TriangleShape):
             return False
         radius, body, _, _ = self.dimensions(geometry, values)
         vertex_depth = math.sqrt(max(0.0, radius**2 - side**2 / 3.0))
-        return body + 2.0 * vertex_depth > 0.0 and body + 2.0 * radius <= geometry.pore_length_ratio
+        return body + 2.0 * vertex_depth >= 0.0 and body + 2.0 * radius <= geometry.pore_length_ratio
 
     def profile(self, coordinate: FloatArray, geometry: TriangleGeometry, values: ParameterValues) -> FloatArray:
         radius, body, _, _ = self.dimensions(geometry, values)

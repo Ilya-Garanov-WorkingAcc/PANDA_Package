@@ -52,7 +52,7 @@ the channel, a droplet sits on the walls, a capsule spans the whole cross-sectio
 come from PANDA_Polygon and its revised model (G. Vandyshev). Every shape has surface areas for the stability
 diagrams; a shape without a density profile takes part only in them.
 
-Square pore — 16 shapes:
+Square pore — 17 shapes:
 
 | Shape | Picture | θ regime | Profile |
 |-------|---------|----------|---------|
@@ -60,6 +60,7 @@ Square pore — 16 shapes:
 | `filament_w0c0_square` | cord of square cross-section along the axis, no walls touched; no θ | — | yes |
 | `filament_w1c0` | cylindrical segment on one wall | 0°–90°, 90°–180° | yes |
 | `filament_w2c1` | fills the corner between two adjacent walls | 45°–90°, 90°–135° | yes |
+| `filament_w2c0` | touches two adjacent walls, common corner dry | 135°–180° | yes |
 | `filament_w2c0_opp` | bridge between two opposite walls, two menisci | 90°–180° | yes |
 | `filament_w3c2` | touches three walls, fills two corners, one meniscus | 90°–180° | yes |
 | `filament_w4c0` … `filament_w4c3` | fills the section, touches all four walls; 0–3 corners filled, the rest empty | 135°–180° | yes |

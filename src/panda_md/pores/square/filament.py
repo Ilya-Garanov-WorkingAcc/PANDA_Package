@@ -326,3 +326,35 @@ class SquareFilamentTwoWallsOneCorner(SquareShape):
             liquid_liquid_area=radius * arc * geometry.pore_length_ratio,
             liquid_solid_area=2.0 * contact * geometry.pore_length_ratio,
         )
+
+
+@SquarePore.register
+class SquareFilamentTwoWalls(SquareFilamentTwoWallsOneCorner):
+    """filament_w2c0: a disk clipped by two adjacent walls, with their common corner dry."""
+
+    name: ClassVar[str] = "filament_w2c0"
+    regimes: ClassVar[dict[Regime, tuple[float, float]]] = {Regime.NON_WETTING: (135.0, 180.0)}
+
+    def dimensions(self, values: ParameterValues) -> tuple[float, float, float]:
+        """A = r² (π − 2θ′ + sin 2θ′), with θ′ = π − θ; each wall has contact length 2r sin θ."""
+        angle = values[ParameterName.CONTACT_ANGLE]
+        supplementary = math.pi - angle
+        factor = math.pi - 2.0 * circular_segment_factor(supplementary)
+        radius = math.sqrt(values[ParameterName.VOLUME_FRACTION] / factor)
+        return radius, -radius * math.cos(angle), 2.0 * radius * math.sin(angle)
+
+    def feasible(self, geometry: SquareGeometry, values: ParameterValues) -> bool:
+        side = self.side(values)
+        angle = values[ParameterName.CONTACT_ANGLE]
+        if side <= 0.0 or values[ParameterName.VOLUME_FRACTION] <= 0.0 or not 3.0 * math.pi / 4.0 <= angle <= math.pi:
+            return False
+        radius, offset, _ = self.dimensions(values)
+        return radius + offset <= side
+
+    def surface_terms(self, geometry: SquareGeometry, values: ParameterValues) -> SurfaceTerms:
+        radius, _, contact = self.dimensions(values)
+        angle = values[ParameterName.CONTACT_ANGLE]
+        return SurfaceTerms(
+            liquid_liquid_area=4.0 * radius * (angle - math.pi / 2.0) * geometry.pore_length_ratio,
+            liquid_solid_area=2.0 * contact * geometry.pore_length_ratio,
+        )
