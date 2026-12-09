@@ -232,9 +232,10 @@ class TriangleDropletTwoWallsOneCorner(TriangleDropletTwoWalls):
         ):
             return False
         radius = self.sphere_radius(geometry, values)
-        return 2.0 * radius <= geometry.pore_length_ratio and (
-            radius * (1.0 - 2.0 * math.cos(angle)) < accessible_height_of(side)
-        )
+        fits_length = 2.0 * radius <= geometry.pore_length_ratio
+        fits_height = radius * (1.0 - 2.0 * math.cos(angle)) <= accessible_height_of(side)
+        fits_wall = radius * (math.sin(angle) - SQRT3 * math.cos(angle)) <= side
+        return fits_length and fits_height and fits_wall
 
     def surface_terms(self, geometry: TriangleGeometry, values: ParameterValues) -> SurfaceTerms:
         radius = self.sphere_radius(geometry, values)

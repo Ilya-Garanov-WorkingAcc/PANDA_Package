@@ -21,7 +21,7 @@ print(panda.fit_blocks(pore.interface("roll"), profiles, panda.FitSpec(density_b
 
 What is inside:
 
-- four pore types — slit (rectangular base L × kL, six shapes), triangular (14 shapes), square (16 shapes) and
+- four pore types — slit (rectangular base L × kL, six shapes), triangular (14 shapes), square (17 shapes) and
   cylindrical (a capsule plug in a tube);
 - one fit for every shape: free, fixed and bounded parameters by name, wetting regimes kept apart, problem
   flags in the result;

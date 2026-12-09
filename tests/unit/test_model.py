@@ -80,6 +80,7 @@ def test_each_pore_exposes_its_shapes() -> None:
         "filament_w4c3",
         "filament_w3c2",
         "filament_w2c0_opp",
+        "filament_w2c0",
         "filament_w2c1",
         "perforation",
     }
