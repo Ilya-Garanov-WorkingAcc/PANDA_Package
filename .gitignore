@@ -30,6 +30,8 @@ smoke/out/
 *.npy
 *.npz
 !tests/*/data/*.npz
+!examples/**/*.npz
+/examples/roll_md/result.json
 *.xtc
 *.trr
 *.gro

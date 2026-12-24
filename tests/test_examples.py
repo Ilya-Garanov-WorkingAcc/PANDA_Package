@@ -15,6 +15,7 @@ EXAMPLES = Path(__file__).parents[1] / "examples"
 def run_example(name: str, *arguments: str) -> str:
     completed = subprocess.run(
         [sys.executable, "-X", "utf8", str(EXAMPLES / name), *arguments],
+        cwd=EXAMPLES.parent,
         capture_output=True,
         encoding="utf-8",
         check=False,
@@ -48,6 +49,38 @@ def test_custom_shape_is_fitted_and_wins_the_comparison() -> None:
     out = run_example("05_custom_shape.py")
     comparison = out.split("shape comparison")[1].splitlines()
     assert comparison[1].split()[0] == "bottom_film"
+
+
+def test_article_synthetic_roll_reproduces_listings() -> None:
+    output = run_example("06_article_synthetic_roll.py")
+    values = dict(line.split(": ", 1) for line in output.splitlines())
+    assert float(values["Roll angle"].split()[0]) == pytest.approx(119.98, abs=0.02)
+    assert float(values["Roll loss"]) == pytest.approx(0.000875, abs=0.000002)
+    assert values["Within the loss threshold"] == "('roll', 'perforation')"
+    assert float(values["Mean"].split()[0]) == pytest.approx(119.99, abs=0.02)
+    assert float(values["SD"].split()[0]) == pytest.approx(0.27, abs=0.02)
+    assert float(values["Layer loss"]) == pytest.approx(0.432694, abs=0.000002)
+
+
+def test_article_md_roll_reproduces_saved_profile_fit() -> None:
+    output = run_example("roll_md/fit.py")
+    values = dict(line.split(": ", 1) for line in output.splitlines())
+    assert float(values["Mean-profile angle"].split()[0]) == pytest.approx(115.2, abs=0.1)
+    assert float(values["Delta"]) == pytest.approx(0.029, abs=0.001)
+    assert float(values["Roll loss"]) == pytest.approx(0.032, abs=0.001)
+    assert float(values["Block mean"].split()[0]) == pytest.approx(115.5, abs=0.1)
+    assert float(values["Block SD"].split()[0]) == pytest.approx(1.5, abs=0.1)
+
+
+def test_article_roll_settings_use_the_saved_profiles() -> None:
+    directory = EXAMPLES / "roll_md"
+    config = load_config(directory / "roll.toml")
+    assert config.pore == {"type": "slit", "width_nm": 8.269, "length_nm": 17.271, "base_aspect_ratio": 0.2969}
+    assert config.profile.input == directory / "roll_md_profiles.npz"
+    assert config.fit is not None
+    assert config.fit.shape == "roll" and config.fit.blocks
+    assert config.fit.density_bulk_per_nm3 == 33.10
+    assert config.fit.output == directory / "result.json"
 
 
 def test_example_settings_file_is_valid() -> None:

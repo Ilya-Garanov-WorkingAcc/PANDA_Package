@@ -1,0 +1,22 @@
+{
+  "pore": {
+    "normal_axis": "z",
+    "wall_selection": "resname GRAPH",
+    "width_nm": 8.268999791145324,
+    "length_nm": 17.27104034423828,
+    "base_aspect_ratio": 0.2969230521853608,
+    "length_axis": "x",
+    "wall_offset_nm": 0.0
+  },
+  "oxygen_count": 11807,
+  "start_ns": 10,
+  "stop_ns": 20,
+  "block_ns": 1,
+  "bins": 120,
+  "stride": 5,
+  "bulk_density_per_nm3": [
+    33.01128854088949,
+    33.09865997248834,
+    33.113420490225906
+  ]
+}
