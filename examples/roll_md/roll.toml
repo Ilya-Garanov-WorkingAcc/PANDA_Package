@@ -1,0 +1,14 @@
+[pore]
+type = "slit"
+width_nm = 8.269
+length_nm = 17.271
+base_aspect_ratio = 0.2969
+
+[profile]
+input = "roll_md_profiles.npz"
+
+[fit]
+shape = "roll"
+density_bulk_per_nm3 = 33.10
+blocks = true
+output = "result.json"

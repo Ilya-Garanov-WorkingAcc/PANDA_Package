@@ -53,6 +53,9 @@ print(result)
 For a real-trajectory walkthrough, open [demo.ipynb](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/examples/demo.ipynb).
 The [test notebook](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/blob/main/examples/test_panda.ipynb) exercises the full analysis workflow.
 
+The synthetic and saved MD roll listings from the PANDA CPC article can be reproduced with the
+[article examples](https://github.com/Ilya-Garanov-WorkingAcc/PANDA_Package/tree/main/examples#reproduce-the-cpc-article).
+
 ### From an MD trajectory
 
 ```python
